@@ -24,6 +24,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { resolveLocaleKey } from '@/common/utils';
 import { hasGeminiOauthCreds } from './googleAuthCheck';
+import type { TeamTask as SharedTeamTask } from '@/common/types/teamTypes';
 
 export class TeamSessionService {
   private readonly sessions: Map<string, TeamSession> = new Map();
@@ -839,5 +840,89 @@ export class TeamSessionService {
 
   async stopAllSessions(): Promise<void> {
     await Promise.all(Array.from(this.sessions.keys()).map((id) => this.stopSession(id)));
+  }
+
+  // Task methods - maps shared types to process types
+  async createTask(params: {
+    teamId: string;
+    title: string;
+    description?: string;
+    assignedTo?: string;
+  }): Promise<SharedTeamTask> {
+    const now = Date.now();
+    const processTask: import('./types').TeamTask = {
+      id: `task-${uuid(8)}`,
+      teamId: params.teamId,
+      title: params.title,
+      subject: params.title,
+      description: params.description,
+      status: 'pending',
+      owner: params.assignedTo,
+      blockedBy: [],
+      blocks: [],
+      metadata: {},
+      createdAt: now,
+      updatedAt: now,
+    };
+    const saved = await this.repo.createTask(processTask);
+    // Map back to shared type
+    return {
+      id: saved.id,
+      teamId: saved.teamId,
+      title: saved.subject,
+      subject: saved.subject,
+      description: saved.description,
+      status: saved.status.replace('_', '-') as 'pending' | 'in-progress' | 'completed' | 'failed',
+      assignedTo: saved.owner,
+      owner: saved.owner,
+      createdAt: saved.createdAt,
+      updatedAt: saved.updatedAt,
+    };
+  }
+
+  async listTasks(teamId: string): Promise<SharedTeamTask[]> {
+    const tasks = await this.repo.findTasksByTeam(teamId);
+    return tasks.map((t) => ({
+      id: t.id,
+      teamId: t.teamId,
+      title: t.subject,
+      subject: t.subject,
+      description: t.description,
+      status: t.status.replace('_', '-') as 'pending' | 'in-progress' | 'completed' | 'failed',
+      assignedTo: t.owner,
+      owner: t.owner,
+      createdAt: t.createdAt,
+      updatedAt: t.updatedAt,
+    }));
+  }
+
+  async updateTask(taskId: string, updates: Partial<SharedTeamTask>): Promise<SharedTeamTask> {
+    // Map from shared type to process type
+    const processUpdates = {
+      ...updates,
+      title: updates.title,
+      subject: updates.title,
+      owner: updates.assignedTo ?? updates.owner,
+      status: updates.status?.replace('-', '_') ?? updates.status,
+    };
+    const updated = await this.repo.updateTask(taskId, processUpdates as Partial<import('./types').TeamTask>);
+    return {
+      id: updated.id,
+      teamId: updated.teamId,
+      title: updated.subject,
+      description: updated.description,
+      status: updated.status.replace('_', '-') as 'pending' | 'in-progress' | 'completed' | 'failed',
+      assignedTo: updated.owner,
+      createdAt: updated.createdAt,
+      updatedAt: updated.updatedAt,
+    };
+  }
+
+  async assignTask(taskId: string, slotId: string): Promise<void> {
+    await this.repo.updateTask(taskId, { owner: slotId, updatedAt: Date.now() });
+  }
+
+  async deleteTask(taskId: string): Promise<void> {
+    await this.repo.deleteTask(taskId);
   }
 }

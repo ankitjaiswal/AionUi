@@ -117,6 +117,42 @@ export function initTeamBridge(teamSessionService: TeamSessionService): void {
       await teamSessionService.getOrStartSession(teamId);
     })
   );
+
+  // Task-related IPC handlers
+  ipcBridge.team.createTask.provider(
+    safeProvider(async ({ task }) => {
+      return teamSessionService.createTask({
+        teamId: task.teamId,
+        title: task.title,
+        description: task.description,
+        assignedTo: task.assignedTo,
+      });
+    })
+  );
+
+  ipcBridge.team.listTasks.provider(
+    safeProvider(async ({ teamId }) => {
+      return teamSessionService.listTasks(teamId);
+    })
+  );
+
+  ipcBridge.team.updateTask.provider(
+    safeProvider(async ({ teamId, taskId, updates }) => {
+      return teamSessionService.updateTask(taskId, updates);
+    })
+  );
+
+  ipcBridge.team.assignTask.provider(
+    safeProvider(async ({ teamId, taskId, slotId }) => {
+      await teamSessionService.assignTask(taskId, slotId);
+    })
+  );
+
+  ipcBridge.team.deleteTask.provider(
+    safeProvider(async ({ teamId, taskId }) => {
+      await teamSessionService.deleteTask(taskId);
+    })
+  );
 }
 
 /** Stop all active team sessions (TCP servers + child processes). Call on app quit. */

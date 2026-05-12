@@ -145,3 +145,18 @@ export type ITeamMcpStatusEvent = {
   port?: number;
   error?: string;
 };
+
+/** A unit of work tracked inside a team's shared task board */
+export type TeamTask = {
+  id: string;
+  teamId: string;
+  title: string; // alias for subject
+  subject?: string; // for backward compatibility with process types
+  description?: string;
+  status: 'pending' | 'in-progress' | 'completed' | 'failed';
+  assignedTo?: string; // slotId of the assigned agent (alias for owner)
+  owner?: string; // slotId of the assigned agent (from process types)
+  createdBy?: string; // slotId of the agent who created the task
+  createdAt: number;
+  updatedAt: number;
+};
