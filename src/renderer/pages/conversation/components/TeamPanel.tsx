@@ -48,6 +48,14 @@ const TeamPanel: React.FC<TeamPanelProps> = ({ conversation, onTeamCreated }) =>
     return hasWorkspace && isTeamCompatible;
   }, [conversation]);
 
+  // Resolve backend from conversation type and extra
+  const backend = useMemo(() => {
+    if (conversation.type === 'gemini') return 'gemini';
+    if (conversation.type === 'aionrs') return 'aionrs';
+    if (conversation.type === 'codex') return 'codex';
+    return (conversation.extra as { backend?: string })?.backend || 'claude';
+  }, [conversation]);
+
   const handleCreateTeam = useCallback(
     async (team: import('@/common/types/teamTypes').TTeam) => {
       await refreshTeams();
@@ -62,10 +70,6 @@ const TeamPanel: React.FC<TeamPanelProps> = ({ conversation, onTeamCreated }) =>
     async (teamId: string) => {
       setLoading(true);
       try {
-        const backend = conversation.type === 'gemini' ? 'gemini' :
-                        conversation.type === 'aionrs' ? 'aionrs' :
-                        conversation.extra?.backend || 'claude';
-
         const agent: Omit<TeamAgent, 'slotId'> = {
           conversationId: conversation.id,
           role: 'teammate',
@@ -78,7 +82,7 @@ const TeamPanel: React.FC<TeamPanelProps> = ({ conversation, onTeamCreated }) =>
         await ipcBridge.team.addAgent.invoke({ teamId, agent });
         await ipcBridge.conversation.update.invoke({
           id: conversation.id,
-          updates: { extra: { ...conversation.extra, teamId } },
+          updates: { extra: { ...(conversation.extra as Record<string, unknown>), teamId } as unknown as typeof conversation.extra },
         });
         Message.success(t('team.addToTeamSuccess', { defaultValue: 'Added to team successfully' }));
         void navigate(`/team/${teamId}`);
@@ -89,16 +93,12 @@ const TeamPanel: React.FC<TeamPanelProps> = ({ conversation, onTeamCreated }) =>
         setLoading(false);
       }
     },
-    [conversation, navigate, t]
+    [conversation, navigate, t, backend]
   );
 
   const handleConvertToOneClickTeam = useCallback(async () => {
     setLoading(true);
     try {
-      const backend = conversation.type === 'gemini' ? 'gemini' :
-                      conversation.type === 'aionrs' ? 'aionrs' :
-                      conversation.extra?.backend || 'claude';
-
       const leaderConversationId = conversation.id;
 
       // Create a new team with current conversation as leader
@@ -123,7 +123,7 @@ const TeamPanel: React.FC<TeamPanelProps> = ({ conversation, onTeamCreated }) =>
       // Update conversation extra to link it to the team
       await ipcBridge.conversation.update.invoke({
         id: conversation.id,
-        updates: { extra: { ...conversation.extra, teamId: team.id } },
+        updates: { extra: { ...(conversation.extra as Record<string, unknown>), teamId: team.id } as unknown as typeof conversation.extra },
       });
 
       await refreshTeams();
@@ -135,7 +135,7 @@ const TeamPanel: React.FC<TeamPanelProps> = ({ conversation, onTeamCreated }) =>
     } finally {
       setLoading(false);
     }
-  }, [conversation, navigate, refreshTeams, t]);
+  }, [conversation, navigate, refreshTeams, t, backend]);
 
   // If already part of a team, show team info
   if (team && teamId) {

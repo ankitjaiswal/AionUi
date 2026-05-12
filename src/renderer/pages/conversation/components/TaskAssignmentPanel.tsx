@@ -74,13 +74,18 @@ const TaskAssignmentPanel: React.FC<TaskAssignmentPanelProps> = ({
 
     setLoading(true);
     try {
-      const task: Omit<TeamTask, 'id' | 'createdAt'> = {
+      const now = Date.now();
+      const task: Omit<TeamTask, 'id'> = {
         teamId: team.id,
+        subject: taskTitle.trim(),
         title: taskTitle.trim(),
         description: taskDescription.trim(),
         status: 'pending',
+        owner: assignedAgent || undefined,
         assignedTo: assignedAgent || undefined,
         createdBy: currentAgentSlotId,
+        createdAt: now,
+        updatedAt: now,
       };
 
       await ipcBridge.team.createTask.invoke({ task });
