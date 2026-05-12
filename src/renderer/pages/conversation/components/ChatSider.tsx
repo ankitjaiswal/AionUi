@@ -8,6 +8,7 @@ import type { TChatConversation } from '@/common/config/storage';
 import { Message } from '@arco-design/web-react';
 import React from 'react';
 import ChatWorkspace from '../Workspace';
+import TeamPanel from './TeamPanel';
 
 const ChatSider: React.FC<{
   conversation?: TChatConversation;
@@ -65,6 +66,7 @@ const ChatSider: React.FC<{
     <>
       {messageContext}
       {workspaceNode}
+      {conversation && <TeamPanel conversation={conversation} />}
     </>
   );
 };

@@ -35,9 +35,10 @@ export type MailboxMessage = {
 export type TeamTask = {
   id: string;
   teamId: string;
-  subject: string;
+  subject: string; // alias for title
+  title?: string; // alias for subject (for renderer compatibility)
   description?: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'deleted';
+  status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'deleted';
   owner?: string; // slotId of the assigned agent
   blockedBy: string[]; // task ids this task depends on
   blocks: string[]; // task ids that depend on this task

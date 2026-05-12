@@ -228,9 +228,10 @@ const TeamAgentManagement: React.FC<TeamAgentManagementProps> = ({ team, onTeamU
           onChange={setSelectedAgentKey}
           style={{ width: '100%' }}
           showSearch
-          filterOption={(input, option) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          filterOption={(input: string, option: any) => {
             const label = option?.props?.children?.props?.agent?.name as string | undefined;
-            return label?.toLowerCase().includes(input.toLowerCase()) ?? false;
+            return (label ?? '').toLowerCase().includes(input.toLowerCase());
           }}
         >
           {supportedAgents.map((agent) => {
