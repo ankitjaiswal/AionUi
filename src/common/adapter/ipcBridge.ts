@@ -22,6 +22,7 @@ import type {
 } from '../update/updateTypes';
 import type { ProtocolDetectionRequest, ProtocolDetectionResponse } from '../utils/protocolDetector';
 import type { SpeechToTextRequest, SpeechToTextResult } from '../types/speech';
+import type { TeamTask } from '../types/teamTypes';
 
 export const shell = {
   openFile: bridge.buildProvider<void, string>('open-file'), // 使用系统默认程序打开文件
@@ -1321,4 +1322,10 @@ export const team = {
   agentRenamed: bridge.buildEmitter<import('@/common/types/teamTypes').ITeamAgentRenamedEvent>('team.agent.renamed'),
   listChanged: bridge.buildEmitter<import('@/common/types/teamTypes').ITeamListChangedEvent>('team.list-changed'),
   mcpStatus: bridge.buildEmitter<import('@/common/types/teamTypes').ITeamMcpStatusEvent>('team.mcp.status'),
+  // Task-related IPC methods
+  createTask: bridge.buildProvider<TeamTask, { task: Omit<TeamTask, 'id' | 'createdAt' | 'updatedAt'> }>('team.create-task'),
+  listTasks: bridge.buildProvider<TeamTask[], { teamId: string }>('team.list-tasks'),
+  updateTask: bridge.buildProvider<TeamTask, { teamId: string; taskId: string; updates: Partial<TeamTask> }>('team.update-task'),
+  assignTask: bridge.buildProvider<void, { teamId: string; taskId: string; slotId: string }>('team.assign-task'),
+  deleteTask: bridge.buildProvider<void, { teamId: string; taskId: string }>('team.delete-task'),
 };
